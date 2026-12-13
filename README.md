@@ -1,3 +1,5 @@
+> **BBFlex OS — bản fork riêng tư đang chuyển đổi.** Dựa trên Javis OS 0.716.1 của [blogminhquy](https://github.com/blogminhquy/javis-os), giữ nguyên giấy phép và ghi nhận tác giả gốc. Tên hiển thị chính trên dashboard và PWA đã đổi; logo, nội dung giao diện, tài liệu, installer và các tích hợp vẫn có thể mang tên Javis. Các định danh kỹ thuật `JAVIS_*`, CLI, dữ liệu và giao thức được giữ để tương thích; đây chưa phải bản rebrand hoàn chỉnh. Hướng dẫn bên dưới thuộc upstream; lệnh cài đặt và image upstream có thể cài Javis OS thay vì fork này. Khi cập nhật, hợp nhất upstream vào nhánh BBFlex và kiểm thử lại thay vì thay thế fork bằng image upstream.
+
 <div align="center">
 
 <a href="https://javisos.com"><img src="docs/assets/social-preview.png" width="100%" alt="Javis OS: Your AI Workforce. Never miss the best AI. Open source, self-hosted, javisos.com"></a>
