@@ -50,6 +50,9 @@ class _FakeClient:
         return False
 
     async def get(self, url, **k):
+        assert url.startswith("https://api.github.com/repos/sambbdevpro/BBFlexOS/contents/")
+        assert k.get("headers", {}).get("Authorization") == "Bearer test-token"
+        assert k.get("params") == {"ref": "main"}
         if url.endswith("/VERSION"):
             if GH["loi_version"]:
                 raise httpx.ConnectError("mất mạng")
@@ -60,7 +63,7 @@ class _FakeClient:
         return _Resp(404, "")
 
 
-_goc_client, _goc_ver = httpx.AsyncClient, main._read_version
+_goc_client, _goc_ver, _goc_headers = httpx.AsyncClient, main._read_version, main._release_headers
 
 
 def dat_lai():
@@ -70,6 +73,7 @@ def dat_lai():
 
 try:
     httpx.AsyncClient = _FakeClient
+    main._release_headers = lambda: {"Authorization": "Bearer test-token"}
     main._read_version = lambda: "0.64.66"
 
     # ---- 1. Đúng cảnh 27/09: VERSION còn cũ, CHANGELOG đã mới ----
@@ -123,7 +127,7 @@ try:
     check("main.py không còn tự đọc VERSION ở chỗ khác ngoài _latest_remote_version",
           src.count("{RELEASE_RAW}/VERSION") == 1 and "/main/VERSION" not in src)
 finally:
-    httpx.AsyncClient, main._read_version = _goc_client, _goc_ver
+    httpx.AsyncClient, main._read_version, main._release_headers = _goc_client, _goc_ver, _goc_headers
 
 if _fails:
     print("\nFAIL:", len(_fails), _fails)

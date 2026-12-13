@@ -1297,6 +1297,9 @@
   // không còn dạy cách bật thêm một service. Lệnh bật riêng vẫn giữ, làm đường lui cho ai chưa
   // muốn đổi file, nhưng nó không còn là câu trả lời chính.
   function _updVimSaoKhongCoNut(maLyDo) {
+    if (maLyDo === "bbflex_image_unavailable") {
+      return window.t("cs.upd_bbflex_docker_unavailable");
+    }
     if (maLyDo === "watchtower_off") {
       // Short reason stays visible; the how-to folds into the (i) block (0.214.0).
       return window.t("cs.upd_wt_a") + " <b>" + window.t("cs.upd_wt_b") + "</b>" + infoBtn() + infoBody(window.t("cs.upd_wt_c")

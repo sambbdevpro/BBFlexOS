@@ -212,7 +212,10 @@ def stop_server(mode, server_pid=0, port=""):
         # and installed; start_server swaps it by signal and systemd's Restart= brings up the new code.
         log("Không có quyền dừng service hệ thống: server cũ chạy tiếp tới bước khởi động lại.")
     elif mode == "windows":
-        run(["cmd", "/c", str(ROOT / "stop-javis.bat")])
+        if server_pid:
+            _kill_pid(server_pid)
+        else:
+            raise RuntimeError("Cannot safely stop BBFlex without its server PID")
     elif mode == "systemd":
         subprocess.run(["systemctl", "stop", systemd_service_name()], capture_output=True, text=True,
                        creationflags=_CAM)
@@ -244,8 +247,11 @@ def start_server(mode, port=""):
             log(f"Khởi động lại {name}.service bằng tín hiệu (PID {p})…")
             _kill_pid(p, 30)
     elif mode == "windows":
-        subprocess.Popen(["wscript.exe", "//nologo", str(ROOT / "start-javis.vbs")],
-                         cwd=str(ROOT), creationflags=0x00000008)  # DETACHED_PROCESS
+        env = os.environ.copy()
+        env["JAVIS_PORT"] = str(port)
+        subprocess.Popen([venv_python(), "-m", "uvicorn", "main:app", "--app-dir", "server",
+                          "--host", env.get("JAVIS_HOST", "127.0.0.1"), "--port", str(port)],
+                         cwd=str(ROOT), env=env, creationflags=0x00000008)
     elif mode == "systemd":
         subprocess.run(["systemctl", "start", systemd_service_name()], capture_output=True, text=True,
                        creationflags=_CAM)
@@ -413,11 +419,8 @@ def drop_update_stash(stash_oid, restored):
 
 
 def release_source():
-    """The same official release branch that /version checks in main.py.
-
-    git.javisos.com (0.685.0) serves the branch from GitHub, GitLab or the Cloudflare R2 copy, whichever answers, so
-    updates keep working when one provider is down or locks the account."""
-    return "https://git.javisos.com/javis-os.git", "main"
+    """BBFlex releases are integrated into its own main branch before installation."""
+    return "https://github.com/sambbdevpro/BBFlexOS.git", "main"
 
 
 def _switch_to_rebuilt_history(branch):
@@ -535,14 +538,8 @@ def chan_doan_pull_hong(loi: str, nhanh: str = "", theo_doi: str = "",
                     "The release branch history and the current branch have diverged, so Git could not "
                     "merge. Your commits are still on the current branch; see update.log to fix it by hand.")
     if "unrelated histories" in thap:
-        return _chu("Nhánh phát hành đã chuyển sang lịch sử git mới (git.javisos.com) và máy này có commit riêng "
-                    "hoặc đang ở bản cũ hơn 0.671.4, nên updater không tự chuyển. Commit riêng giữ nguyên. Chuyển "
-                    f"bằng tay: git fetch {remote} {branch}, rồi git rebase --onto FETCH_HEAD <commit gốc> nếu có "
-                    "commit riêng, hoặc git checkout -B main FETCH_HEAD nếu không có.",
-                    "The release branch moved to a new git history (git.javisos.com) and this machine has its own "
-                    "commits or runs a release older than 0.671.4, so the updater does not switch by itself. Your "
-                    f"commits are kept. Switch by hand: git fetch {remote} {branch}, then git rebase --onto FETCH_HEAD "
-                    "<base commit> if you have your own commits, or git checkout -B main FETCH_HEAD if not.")
+        return _chu("Nhánh BBFlex có lịch sử không liên quan. Dừng cập nhật và kiểm tra lịch sử Git thủ công.",
+                    "The BBFlex release has unrelated history. Update stopped; inspect Git history manually.")
     if "you are not currently on a branch" in thap or nhanh == "HEAD":
         return _chu("Máy đang ở trạng thái detached HEAD; hãy chọn một nhánh trước khi cập nhật.",
                     "This machine is on a detached HEAD; check out a branch before updating.")

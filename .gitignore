@@ -8,6 +8,7 @@ __pycache__/
 .env
 
 # Runtime / temp
+/.local-state/
 .staging/
 server/*.pid
 *.mp3

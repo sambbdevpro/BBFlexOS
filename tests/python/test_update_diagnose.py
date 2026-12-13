@@ -18,7 +18,7 @@ def check(name, condition):
 
 message = updater.chan_doan_pull("Already up to date.")
 check("đã mới nhất: nêu đúng nguồn phát hành chính thức",
-      "git.javisos.com/javis-os.git/main" in message)
+      "github.com/sambbdevpro/BBFlexOS.git/main" in message)
 check("đã mới nhất: hướng dẫn Docker nếu cần", "Docker" in message)
 check("không khuyên bỏ nhánh riêng", "checkout main" not in message and "reset --hard" not in message)
 
@@ -52,9 +52,24 @@ check("lỗi lạ không bịa nguyên nhân",
 os.environ["JAVIS_UPDATE_REMOTE"] = "some-fork"
 os.environ["JAVIS_UPDATE_BRANCH"] = "stable"
 check("nút cập nhật luôn dùng cùng nguồn với /version",
-      updater.release_source() == ("https://git.javisos.com/javis-os.git", "main"))
+      updater.release_source() == ("https://github.com/sambbdevpro/BBFlexOS.git", "main"))
 os.environ.pop("JAVIS_UPDATE_REMOTE", None)
 os.environ.pop("JAVIS_UPDATE_BRANCH", None)
+
+from unittest.mock import patch
+with patch.object(updater, "_kill_pid") as kill, patch.object(updater, "run") as run:
+    updater.stop_server("windows", 4242, "17777")
+    check("Windows stops only this server PID", kill.call_args.args == (4242,) and not run.called)
+    try:
+        updater.stop_server("windows", 0, "17777")
+        check("Windows refuses to stop without a PID", False)
+    except RuntimeError:
+        check("Windows refuses to stop without a PID", True)
+with patch.object(updater.subprocess, "Popen") as popen:
+    updater.start_server("windows", "17777")
+    args, kwargs = popen.call_args
+    check("Windows restarts on its own port", args[0][-2:] == ["--port", "17777"]
+          and kwargs["env"]["JAVIS_PORT"] == "17777" and "start-javis.vbs" not in str(args))
 
 if fails:
     print(f"THẤT BẠI {len(fails)}: {fails}")

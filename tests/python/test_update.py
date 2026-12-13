@@ -141,65 +141,17 @@ check("early-return nhả claim → phase idle (không kẹt preparing)", us.rea
 main._deploy_mode = _orig_mode
 main._watchtower_reachable = _orig_wt
 
-# --- 0.65.27: Docker, bản mới đã có trên main mà image chưa đóng gói xong ---
-# Chủ dự án gặp 02/10: bấm Cập nhật ngay ngay sau khi gộp 0.65.26, Watchtower kéo `latest` vẫn là
-# bản cũ, không thay gì, rồi nút kẹt "Đang cập nhật rồi, chờ chút" 15 phút.
-_saved = {k: getattr(main, k) for k in ("_deploy_mode", "_watchtower_reachable", "_latest_remote_version",
-                                        "_read_version", "_docker_image_published", "_watchtower_update")}
-async def _wt_yes():
-    return True
-async def _latest_new(cur=""):
-    return "0.65.27", None
-_published = {"v": False}
-_asked = []
-async def _img(version):
-    _asked.append(version)
-    return _published["v"]
-_triggered = []
-async def _fake_wu(token, started_at):
-    _triggered.append(started_at)
+# BBFlex has no release image: never update a container through an upstream Javis image.
+_saved_mode = main._deploy_mode
 main._deploy_mode = lambda: "docker"
-main._watchtower_reachable = _wt_yes
-main._latest_remote_version = _latest_new
-main._read_version = lambda: "0.65.26"
-main._docker_image_published = _img
-main._watchtower_update = _fake_wu
-_old_src = os.environ.get("JAVIS_IMAGE_SOURCE")
-os.environ["JAVIS_IMAGE_SOURCE"] = "git.javisos.com/javis-os"   # official image (stamped by the release workflow)
 try:
     us.write_state({"phase": "idle"})
-    _ri = asyncio.run(main.do_update())
-    _body = json.loads(_ri.body) if isinstance(_ri, JSONResponse) else {}
-    check("image chưa lên → báo chờ đóng gói, không gọi Watchtower",
-          isinstance(_ri, JSONResponse) and _ri.status_code == 409 and _body.get("retry") is True
-          and "đang đóng gói" in _body.get("error", "") and _asked == ["0.65.27"])
-    check("image chưa lên → nhả claim, bấm lại được ngay", us.read_state().get("phase") == "idle")
-    _published["v"] = True
-    _ok = asyncio.run(main.do_update())
-    check("image đã lên → gọi Watchtower, phase restarting",
-          isinstance(_ok, dict) and _ok.get("ok") is True and us.read_state().get("phase") == "restarting")
-    _published["v"] = None
-    us.write_state({"phase": "idle"})
-    _ok2 = asyncio.run(main.do_update())
-    check("không hỏi được GHCR → không chặn oan, vẫn gọi Watchtower", isinstance(_ok2, dict) and _ok2.get("ok") is True)
-    # 0.267.0 (a user's VPS stuck on 0.206.0): an image built on a PC and loaded onto the VPS is in no registry.
-    os.environ["JAVIS_IMAGE_SOURCE"] = ""
-    _triggered.clear()
-    us.write_state({"phase": "idle"})
-    _sb = asyncio.run(main.do_update())
-    _sbb = json.loads(_sb.body) if isinstance(_sb, JSONResponse) else {}
-    check("self-built image → says pulling cannot update it, names the official image, never calls Watchtower",
-          isinstance(_sb, JSONResponse) and _sb.status_code == 400 and _sbb.get("self_built") is True
-          and "git.javisos.com/javis-os:latest" in _sbb.get("error", "") and _triggered == []
-          and _sbb.get("manual") == "docker compose up -d --pull always")
-    check("self-built image → releases the claim", us.read_state().get("phase") == "idle")
+    _docker_result = asyncio.run(main.do_update())
+    _docker_body = json.loads(_docker_result.body)
+    check("Docker BBFlex refuses upstream image updates", _docker_result.status_code == 400
+          and "BBFlex" in _docker_body.get("error", "") and us.read_state().get("phase") == "idle")
 finally:
-    for _k, _v in _saved.items():
-        setattr(main, _k, _v)
-    if _old_src is None:
-        os.environ.pop("JAVIS_IMAGE_SOURCE", None)
-    else:
-        os.environ["JAVIS_IMAGE_SOURCE"] = _old_src
+    main._deploy_mode = _saved_mode
 src_df = open(os.path.join(str(ROOT), "Dockerfile"), encoding="utf-8").read()
 src_wf = open(os.path.join(str(ROOT), ".github", "workflows", "docker-publish.yml"), encoding="utf-8").read()
 check("the release workflow stamps the official image, the Dockerfile carries it into the container",

@@ -95,8 +95,8 @@ with tempfile.TemporaryDirectory(prefix="javis-rebuilt-") as tmp:
         check("own commit: HEAD and the file are untouched",
               git(custom, "rev-parse", "HEAD") == own and (custom / "mine.txt").exists())
         message = updater.chan_doan_pull_hong(detail, merge_aborted=safe)
-        check("own commit: the diagnosis names the new history and keeps the commits",
-              "lịch sử git mới" in message and "giữ nguyên" in message, message)
+        check("own commit: the diagnosis stops on unrelated BBFlex history",
+              "BBFlex" in message and "lịch sử không liên quan" in message, message)
         check("own commit: the diagnosis never says to discard", "reset --hard" not in message, message)
 
         # 3. An untracked file the release would overwrite blocks the switch instead of being clobbered.
@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix="javis-rebuilt-") as tmp:
     finally:
         updater.ROOT, updater.release_source = previous_root, previous_source
 
-check("the release source is git.javisos.com", updater.release_source() == ("https://git.javisos.com/javis-os.git", "main"))
+check("the release source is BBFlexOS", updater.release_source() == ("https://github.com/sambbdevpro/BBFlexOS.git", "main"))
 
 if fails:
     print(f"THẤT BẠI {len(fails)}: {fails}")

@@ -20090,9 +20090,17 @@ async def config():
 # ============================================
 # Phiên bản + cập nhật trong UI
 # ============================================
-# Release files (VERSION, CHANGELOG, ANNOUNCEMENTS) come from git.javisos.com, which serves the main branch from
-# GitHub, GitLab or the Cloudflare R2 copy, whichever answers first (0.685.0).
-RELEASE_RAW = "https://git.javisos.com/javis-os/raw"
+# The BBFlex repository is private; GitHub's contents API accepts the connected GitHub token.
+RELEASE_RAW = "https://api.github.com/repos/sambbdevpro/BBFlexOS/contents"
+
+
+def _release_headers():
+    import github_repos
+    token = github_repos.token()
+    headers = {"Accept": "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 _UPDATE_TASKS = set()   # giữ ref mạnh cho asyncio.create_task (tránh GC nuốt mất task)
 
 
@@ -20199,12 +20207,15 @@ async def _latest_remote_version(cur: str = ""):
         import httpx
         url = f"{RELEASE_RAW}/VERSION"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url)
+            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
             if r.status_code == 200:
                 latest = (r.text or "").strip() or None
             else:
-                err = localefmt.chu(f"VERSION chưa có trên nhánh main (HTTP {r.status_code})",
-                                    f"VERSION is not on the main branch yet (HTTP {r.status_code})")
+                err = localefmt.chu(
+                    f"Không đọc được VERSION của BBFlex trên GitHub (HTTP {r.status_code}). "
+                    "Kết nối GitHub có quyền đọc repository private rồi thử lại.",
+                    f"Cannot read BBFlex VERSION on GitHub (HTTP {r.status_code}). "
+                    "Connect GitHub with access to the private repository and try again.")
     except Exception as e:
         err = f"{type(e).__name__}: {e}"
     try:
@@ -20232,19 +20243,15 @@ async def version_info():
     latest, err = await _latest_remote_version(cur)
     mode = _deploy_mode()
     avail = _ver_newer(latest, cur)
-    # docker: chỉ tự cập nhật tại chỗ được nếu Watchtower ĐANG chạy (ping thật). Không có →
-    # frontend chuyển sang hướng dẫn REDEPLOY. native/windows: git pull tự lo.
-    ly_do = await _watchtower_ly_do() if mode == "docker" else ""
-    can = mode in ("native", "windows") or (mode == "docker" and ly_do == "")
+    # BBFlex has no published container image; only source checkouts can update.
+    ly_do = "bbflex_image_unavailable" if mode == "docker" else ""
+    can = mode in ("native", "windows")
     st = _read_update_state()
     # self_update_off: mã lý do để UI nói ĐÚNG máy này thiếu gì thay vì một câu chung chung.
     # Rỗng khi tự cập nhật được - frontend chỉ đọc nó ở nhánh không có nút.
     out = {"current": cur, "latest": latest, "update_available": avail,
            "mode": mode, "platform": _host_platform(), "can_self_update": can, "error": err,
            "self_update_off": ly_do, "previous_version": st.get("previous_version")}
-    # 2026-12-02: an install still pulling the ghcr.io copy gets the one-time move to the official image.
-    if deploy_info.pulls_from_github():
-        out["image_move"] = {"from": deploy_info.image_source(), "to": deploy_info.OFFICIAL_IMAGE}
     return out
 
 
@@ -20410,55 +20417,10 @@ async def _update_core():
     latest, _err = await _latest_remote_version(cur)
 
     if mode == "docker":
-        # 0.267.0 (a user's VPS stuck on 0.206.0): an image built on a PC and loaded onto the VPS is in no registry, so
-        # Redeploy, `--pull always` and Watchtower all bring back the same old version. Say what actually updates it.
-        if not deploy_info.image_source():
-            _write_update_state({"phase": "idle"})   # nhả claim
-            return JSONResponse({"ok": False, "self_built": True, "current": cur, "latest": latest,
-                "error": localefmt.chu(
-                    f"Javis này chạy bằng image tự đóng gói, không phải image chính thức, nên kéo lại hay Redeploy "
-                    f"vẫn ra đúng bản cũ. Đổi sang image chính thức một lần (dữ liệu, brain và đăng nhập giữ nguyên): "
-                    f"trong file compose, sửa dòng image: thành {deploy_info.OFFICIAL_IMAGE}:latest rồi chạy lệnh dưới. "
-                    f"Từ đó nút cập nhật dùng được. Tự build từ mã nguồn thì cập nhật bằng ./update.sh. Hướng dẫn đầy đủ: DEPLOY.md, mục Cập nhật.",
-                    f"This Javis runs a self-built image, not the official one, so pulling or Redeploying brings back "
-                    f"the same old version. Switch to the official image once (data, brains and logins are kept): in "
-                    f"the compose file, change the image: line to {deploy_info.OFFICIAL_IMAGE}:latest, then run the "
-                    f"command below. After that the Update button works. Building from source? Update with ./update.sh. "
-                    f"Full steps: DEPLOY.md, Updating section."),
-                "manual": "docker compose up -d --pull always"}, status_code=400)
-        if not await _watchtower_reachable():
-            _write_update_state({"phase": "idle"})   # nhả claim, không kẹt "preparing"
-            return JSONResponse({"ok": False,
-                "error": localefmt.chu(
-                    "Bản Docker cập nhật bằng REDEPLOY để kéo image mới: trên Hostinger bấm Redeploy trong Docker Manager; trên VPS chạy lệnh dưới. Nếu bản mới lỗi, pin tag phiên bản cũ rồi Redeploy để lùi.",
-                    "The Docker version updates by REDEPLOYING to pull the new image: on Hostinger click "
-                    "Redeploy in Docker Manager; on a VPS run the command below. If the new version breaks, "
-                    "pin the old version tag and Redeploy to roll back."),
-                "manual": "docker compose up -d --pull always",
-                "current": cur, "latest": latest,
-                "previous_version": st.get("previous_version")}, status_code=400)
-        # Bản mới đã có trên main nhưng image chưa đóng gói xong: báo chờ, đừng gọi Watchtower
-        # (nó sẽ kéo lại đúng bản cũ rồi không làm gì).
-        if latest and _ver_newer(latest, cur) and await _docker_image_published(latest) is False:
-            _write_update_state({"phase": "idle"})   # nhả claim
-            return JSONResponse({"ok": False, "retry": True, "current": cur, "latest": latest,
-                "error": localefmt.chu(
-                    f"Bản v{latest} đã phát hành, image Docker của bản này còn đang đóng gói (image được "
-                    f"đóng gói theo đợt, thường xong trong ngày). Thử lại sau.",
-                    f"v{latest} is released and its Docker image is still being built (images are built in "
-                    f"batches, usually within the day). Try again later.")}, status_code=409)
-        token = os.getenv("WATCHTOWER_TOKEN", "")
-        started_at = now()
-        _write_update_state({"phase": "restarting", "old_version": cur, "target_version": latest,
-                             "old_sha": None, "result": None, "error": None, "stashed": False,
-                             "started_at": started_at, "finished_at": None})
-        import asyncio
-        t = asyncio.create_task(_watchtower_update(token, started_at))
-        _UPDATE_TASKS.add(t)
-        t.add_done_callback(_UPDATE_TASKS.discard)
-        return {"ok": True, "mode": "docker",
-                "message": localefmt.chu("Đang kéo image mới + khởi động lại (~20-40s).",
-                                         "Pulling the new image and restarting (~20-40s).")}
+        _write_update_state({"phase": "idle"})
+        return JSONResponse({"ok": False, "error": localefmt.chu(
+            "BBFlex chưa phát hành image Docker riêng; không thể cập nhật bằng image Javis.",
+            "BBFlex has no published Docker image; updating from the Javis image is disabled.")}, status_code=400)
 
     # git checkout (windows / native)
     root = str(PROJECT_ROOT)
@@ -20806,7 +20768,7 @@ async def _load_community_announcements():
         import httpx
         url = f"{RELEASE_RAW}/ANNOUNCEMENTS.json"
         async with httpx.AsyncClient(timeout=8) as client:
-            response = await client.get(url)
+            response = await client.get(url, headers=_release_headers(), params={"ref": "main"})
             if response.status_code == 200:
                 for item in _parse_announcements(response.text):
                     by_id[item["id"]] = item
@@ -20870,7 +20832,7 @@ async def _cl_remote_releases(refresh: bool = False):
         import httpx
         url = f"{RELEASE_RAW}/CHANGELOG.md"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url)
+            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
         if r.status_code == 200:
             rel = await asyncio.to_thread(_parse_changelog, r.text)
             _CL_REMOTE.update({"at": now, "releases": rel, "err": None})
@@ -20951,7 +20913,7 @@ async def _cl_dich_remote(ma: str, refresh: bool = False) -> dict:
         import httpx
         url = f"{RELEASE_RAW}/CHANGELOG.{ma}.md"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url)
+            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
         if r.status_code == 200:
             rel = await asyncio.to_thread(_parse_changelog, r.text)
             c = {"at": now, "map": {x["version"]: x for x in rel}}

@@ -56,8 +56,8 @@ def version(mode, source):
 
 
 j = version("docker", "ghcr.io/blogminhquy/javis-os")
-check("pulling the ghcr.io copy: /version says to move, from and to",
-      j.get("image_move") == {"from": "ghcr.io/blogminhquy/javis-os", "to": "git.javisos.com/javis-os"}, j)
+check("Docker never directs BBFlex to the upstream Javis image",
+      "image_move" not in j and not j.get("can_self_update") and j.get("self_update_off") == "bbflex_image_unavailable", j)
 check("the version card still gets everything else", "current" in j and j.get("mode") == "docker", j)
 check("the official image: nothing to move", "image_move" not in version("docker", "git.javisos.com/javis-os"))
 check("a self-built image: not this notice (it has its own)", "image_move" not in version("docker", None))
