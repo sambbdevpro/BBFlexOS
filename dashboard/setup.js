@@ -40,7 +40,7 @@
     });
     if (step === 4) {
       el("Who").textContent = status.username;
-      el("Name").textContent = el("Assistant").value.trim() || "Javis";
+      el("Name").textContent = el("Assistant").value.trim() || "BBFlex";
       const zone = el("Tz").selectedOptions[0];
       el("Prefs").textContent = [el("Nick").value.trim(), el("Lang").selectedOptions[0].textContent,
         zone && zone.textContent].filter(Boolean).join(" · ");
@@ -186,7 +186,7 @@
     const data = await response.json();
     configured = data.setup_provider;
     el("Nick").value = data.setup_names?.user || "";
-    el("Assistant").value = data.setup_names?.assistant ?? "Javis";
+    el("Assistant").value = data.setup_names?.assistant ?? "BBFlex";
     if (!restoreLocale) return;
     el("Lang").value = data.locale?.ui_lang || window.JavisI18n.lang();
     if (data.locale?.tz) el("Tz").value = data.locale.tz;

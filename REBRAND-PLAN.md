@@ -8,7 +8,7 @@ Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc4
 
 | Phạm vi | Tên hiện tại | Trạng thái | Điều kiện hoàn thành |
 | --- | --- | --- | --- |
-| Giao diện | Javis, Javis OS | Một phần đã đổi | Kiểm tra tất cả ngôn ngữ, onboarding, thông báo, tài nguyên và kiểm thử UI |
+| Giao diện | Javis, Javis OS | Một phần đã đổi; onboarding mặc định `Javis` → `BBFlex` trong `dashboard/setup.js` và `dashboard/index.html` | Kiểm tra tất cả ngôn ngữ, onboarding, thông báo, tài nguyên và kiểm thử UI |
 | Biến môi trường | `JAVIS_STATE_DIR`, `JAVIS_PORT`, các `JAVIS_*` khác | Chưa đổi | Di chuyển launcher, installer, container và mọi caller; kiểm thử môi trường mới và dữ liệu cũ |
 | Định dạng kho | `javis-pack-index` | Chưa đổi, thuộc Javis Store | Xác định hợp đồng tương thích và nguồn phân phối trước khi đổi |
 | Gói bên thứ ba | `javis.anthropic-skills`, `javis.shopee-chat` | Chưa đổi, định danh của nhà phát hành | Không giả mạo tác giả; cần kho và bản gói BBFlex thực sự trước khi đổi |
