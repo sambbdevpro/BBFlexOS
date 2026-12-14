@@ -1,0 +1,25 @@
+# BBFlex OS: rebrand và đồng bộ upstream
+
+## Trạng thái
+
+Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc48012563e4a9283e0b7570` (upstream Javis `7a5c43fc66d6744c922bcb1340376888a0449b9e`, VERSION 0.732.2). Đây là nhánh đang chuyển đổi, chưa phải bản rebrand hoàn chỉnh.
+
+## Danh mục hợp đồng cần chuyển đổi
+
+| Phạm vi | Tên hiện tại | Trạng thái | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| Giao diện | Javis, Javis OS | Một phần đã đổi | Kiểm tra tất cả ngôn ngữ, onboarding, thông báo, tài nguyên và kiểm thử UI |
+| Biến môi trường | `JAVIS_STATE_DIR`, `JAVIS_PORT`, các `JAVIS_*` khác | Chưa đổi | Di chuyển launcher, installer, container và mọi caller; kiểm thử môi trường mới và dữ liệu cũ |
+| Định dạng kho | `javis-pack-index` | Chưa đổi, thuộc Javis Store | Xác định hợp đồng tương thích và nguồn phân phối trước khi đổi |
+| Gói bên thứ ba | `javis.anthropic-skills`, `javis.shopee-chat` | Chưa đổi, định danh của nhà phát hành | Không giả mạo tác giả; cần kho và bản gói BBFlex thực sự trước khi đổi |
+| Tên hàm, module, CLI, giao thức và tài liệu | Các định danh chứa `javis` | Chưa kiểm kê đầy đủ | Lập danh sách theo từng hợp đồng; tìm tất cả caller, chuyển dữ liệu và kiểm thử tích hợp |
+| Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `main` | Giữ nguyên trên bản 0.732.2 | Bản thử nhánh rebrand không được dùng nút update main để thay code thử |
+| Ghi nhận upstream | Javis OS và tác giả | Giữ | Không xóa thông tin nguồn và giấy phép |
+
+## Quy trình upstream
+
+Lần nhập `3613f002` hợp nhất toàn bộ upstream đến `7a5c43fc` (127 commit từ `f2e229bc`, 507 file thay đổi). Để rà soát các bản sau, fetch upstream, tạo nhánh tích hợp riêng từ BBFlex và so sánh `git diff --name-status 7a5c43fc..upstream/main`; phân loại theo bảo mật, core, giao diện, plugin/giao thức, installer và test. Đối chiếu danh mục trên trước khi chọn merge toàn bộ hay cherry-pick các commit kèm phụ thuộc; kiểm thử trước khi đưa vào nhánh phát hành. Không tự nhận thay đổi upstream là đã tương thích với rebrand.
+
+## Cách ly bản thử
+
+Checkout này, `.venv` và `D:\BBFlexOS-Rebrand-Data` độc lập với `D:\BBFlexOS-Runtime` và `D:\BBFlexOS-Data`. Cổng thử 17780 chỉ bind localhost; không sao chép dữ liệu thật. Môi trường thử chạy cùng tài khoản Windows nên không phải sandbox bảo mật, và có thể thừa hưởng credential hoặc CLI của máy. Không kết nối tài khoản thật hoặc bật các tác vụ tự động khi chưa kiểm tra.
