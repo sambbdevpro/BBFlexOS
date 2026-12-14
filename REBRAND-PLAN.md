@@ -16,6 +16,22 @@ Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc4
 | Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `rebrand/full-bbflex` | Đã tách khỏi `main` cho bản thử | Kiểm thử nhánh phát hành và khởi động lại trước khi phát hành |
 | Ghi nhận upstream | Javis OS và tác giả | Giữ | Không xóa thông tin nguồn và giấy phép |
 
+## Scan, đối chiếu và rollback
+
+Chạy `python tools/scan_rebrand.py` để liệt kê file đã được Git track có tên hoặc dòng chứa `javis` (không in nội dung); thêm `--json` để xử lý máy. `--base <revision>` giới hạn vào file thay đổi so với revision đó. Kết quả phân loại theo đường dẫn chỉ là gợi ý, không tự chứng minh tên nào an toàn để đổi. File nhị phân, không phải UTF-8, file bị xóa và dữ liệu chưa được Git track không được scan; ảnh và định danh không chứa chuỗi `javis` cần rà soát riêng.
+
+| Cũ | Mới | Phạm vi và quan hệ | Trạng thái |
+| --- | --- | --- | --- |
+| `Javis` (assistant mặc định) | `BBFlex` | `dashboard/index.html`, `dashboard/setup.js` | Đã đổi trên nhánh này |
+| `Javis` (nhãn linh vật) | `BBFlex` | `page.pet.title` trong bản dịch Anh/Việt | Đã đổi |
+| `JAVIS_STATE_DIR` | Chưa chọn | `server/config.py`, launcher và môi trường runtime | Chưa đổi; cần kế hoạch di chuyển state |
+| `JAVIS_PORT` | Chưa chọn | server, updater, launcher và tích hợp | Chưa đổi; cần chuyển tất cả caller và test |
+| `javis-pack-index` | Không đổi khi dùng Javis Store | Hợp đồng do Store phát hành | Giữ nguyên để tương thích |
+| `javis.anthropic-skills`, `javis.shopee-chat` | Không tự đổi ID nhà phát hành | Manifest, registry và dữ liệu đã cài | Giữ nguyên cho đến khi có gói BBFlex thật và di chuyển dữ liệu |
+| `Javis OS` trong ghi nhận | Giữ nguyên | Tác giả, bản quyền và nguồn upstream | Giữ nguyên |
+
+Mỗi đợt đổi được commit riêng. Rollback code bằng `git revert <commit-của-đợt>` trên nhánh thử; không dùng reset hay ghi đè dữ liệu. Trước đợt có migration, dừng riêng bản thử, sao lưu dữ liệu thử và xác minh khôi phục trên bản sao. Không triển khai migration lên `17777` trước khi chứng minh phục hồi.
+
 ## Quy trình upstream
 
 Lần nhập `3613f002` hợp nhất toàn bộ upstream đến `7a5c43fc` (127 commit từ `f2e229bc`, 507 file thay đổi). Để rà soát các bản sau, fetch upstream, tạo nhánh tích hợp riêng từ BBFlex và so sánh `git diff --name-status 7a5c43fc..upstream/main`; phân loại theo bảo mật, core, giao diện, plugin/giao thức, installer và test. Đối chiếu danh mục trên trước khi chọn merge toàn bộ hay cherry-pick các commit kèm phụ thuộc; kiểm thử trước khi đưa vào nhánh phát hành. Không tự nhận thay đổi upstream là đã tương thích với rebrand.
