@@ -52,7 +52,7 @@ class _FakeClient:
     async def get(self, url, **k):
         assert url.startswith("https://api.github.com/repos/sambbdevpro/BBFlexOS/contents/")
         assert k.get("headers", {}).get("Authorization") == "Bearer test-token"
-        assert k.get("params") == {"ref": "main"}
+        assert k.get("params") == {"ref": "rebrand/full-bbflex"}
         if url.endswith("/VERSION"):
             if GH["loi_version"]:
                 raise httpx.ConnectError("mất mạng")

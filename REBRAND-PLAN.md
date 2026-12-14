@@ -13,7 +13,7 @@ Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc4
 | Định dạng kho | `javis-pack-index` | Chưa đổi, thuộc Javis Store | Xác định hợp đồng tương thích và nguồn phân phối trước khi đổi |
 | Gói bên thứ ba | `javis.anthropic-skills`, `javis.shopee-chat` | Chưa đổi, định danh của nhà phát hành | Không giả mạo tác giả; cần kho và bản gói BBFlex thực sự trước khi đổi |
 | Tên hàm, module, CLI, giao thức và tài liệu | Các định danh chứa `javis` | Chưa kiểm kê đầy đủ | Lập danh sách theo từng hợp đồng; tìm tất cả caller, chuyển dữ liệu và kiểm thử tích hợp |
-| Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `main` | Giữ nguyên trên bản 0.732.2 | Bản thử nhánh rebrand không được dùng nút update main để thay code thử |
+| Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `rebrand/full-bbflex` | Đã tách khỏi `main` cho bản thử | Kiểm thử nhánh phát hành và khởi động lại trước khi phát hành |
 | Ghi nhận upstream | Javis OS và tác giả | Giữ | Không xóa thông tin nguồn và giấy phép |
 
 ## Quy trình upstream

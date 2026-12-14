@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix="javis-rebuilt-") as tmp:
     finally:
         updater.ROOT, updater.release_source = previous_root, previous_source
 
-check("the release source is BBFlexOS", updater.release_source() == ("https://github.com/sambbdevpro/BBFlexOS.git", "main"))
+check("the release source is BBFlexOS rebrand", updater.release_source() == ("https://github.com/sambbdevpro/BBFlexOS.git", "rebrand/full-bbflex"))
 
 if fails:
     print(f"THẤT BẠI {len(fails)}: {fails}")

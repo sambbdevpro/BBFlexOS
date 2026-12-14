@@ -419,8 +419,8 @@ def drop_update_stash(stash_oid, restored):
 
 
 def release_source():
-    """BBFlex releases are integrated into its own main branch before installation."""
-    return "https://github.com/sambbdevpro/BBFlexOS.git", "main"
+    """The isolated rebrand installation follows its own development branch."""
+    return "https://github.com/sambbdevpro/BBFlexOS.git", "rebrand/full-bbflex"
 
 
 def _switch_to_rebuilt_history(branch):

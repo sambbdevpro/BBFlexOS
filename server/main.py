@@ -20685,7 +20685,7 @@ async def _latest_remote_version(cur: str = ""):
         import httpx
         url = f"{RELEASE_RAW}/VERSION"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
+            r = await client.get(url, headers=_release_headers(), params={"ref": "rebrand/full-bbflex"})
             if r.status_code == 200:
                 latest = (r.text or "").strip() or None
             else:
@@ -21249,7 +21249,7 @@ async def _load_community_announcements():
         import httpx
         url = f"{RELEASE_RAW}/ANNOUNCEMENTS.json"
         async with httpx.AsyncClient(timeout=8) as client:
-            response = await client.get(url, headers=_release_headers(), params={"ref": "main"})
+            response = await client.get(url, headers=_release_headers(), params={"ref": "rebrand/full-bbflex"})
             if response.status_code == 200:
                 for item in _parse_announcements(response.text):
                     by_id[item["id"]] = item
@@ -21313,7 +21313,7 @@ async def _cl_remote_releases(refresh: bool = False):
         import httpx
         url = f"{RELEASE_RAW}/CHANGELOG.md"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
+            r = await client.get(url, headers=_release_headers(), params={"ref": "rebrand/full-bbflex"})
         if r.status_code == 200:
             rel = await asyncio.to_thread(_parse_changelog, r.text)
             _CL_REMOTE.update({"at": now, "releases": rel, "err": None})
@@ -21394,7 +21394,7 @@ async def _cl_dich_remote(ma: str, refresh: bool = False) -> dict:
         import httpx
         url = f"{RELEASE_RAW}/CHANGELOG.{ma}.md"
         async with httpx.AsyncClient(timeout=8) as client:
-            r = await client.get(url, headers=_release_headers(), params={"ref": "main"})
+            r = await client.get(url, headers=_release_headers(), params={"ref": "rebrand/full-bbflex"})
         if r.status_code == 200:
             rel = await asyncio.to_thread(_parse_changelog, r.text)
             c = {"at": now, "map": {x["version"]: x for x in rel}}
