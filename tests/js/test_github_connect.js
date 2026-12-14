@@ -8,7 +8,8 @@ const ROOT = path.join(__dirname, "../..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const html = read("dashboard/index.html");
 const js = read("dashboard/github-connect.js");
-const consoleJs = read("dashboard/console.js");
+// 2026-12-14: the Models page moved from console.js to console-models.js and the Apps page to console-apps.js (lazy groups "models" and "apps").
+const consoleJs = read("dashboard/console-apps.js");
 const app = read("dashboard/app.js");
 const vi = JSON.parse(read("dashboard/i18n/vi.json"));
 const en = JSON.parse(read("dashboard/i18n/en.json"));
@@ -43,7 +44,7 @@ check("the chat list rows carry their session id and ask for GitHub icons",
   /item\.setAttribute\("data-sid", s\.id\)/.test(sess) && /JavisGithubRepos\.decorate\(listEl\)/.test(sess));
 check("the module loads after composer-folder.js",
   html.indexOf("/static/composer-folder.js") !== -1 && html.indexOf("/static/composer-folder.js") < html.indexOf("/static/github-connect.js"));
-check("the Connections page always mounts the GitHub card, first in the connected list",
+check("the Apps page always mounts the GitHub card, first in the connected list",
   consoleJs.indexOf('id="mcpGithub"') !== -1 && consoleJs.indexOf('id="mcpGithub"') < consoleJs.indexOf('id="connList"')
   && /JavisGithubRepos\.mount\(document\.getElementById\("mcpGithub"\)\)/.test(consoleJs));
 check("the + menu gets a GitHub repo item right after the pinned folder (order 25)", /register\(\{ id: "github", order: 25/.test(js));

@@ -546,6 +546,12 @@ class RemindersFeature:
         except Exception:
             return True, ""
 
+    async def create(self, brain: str, text: str, **kw) -> dict:
+        """`_create` under the store's write lock, for a caller in the same process (the inbox panel's action cards,
+        2026-12-13), as `POST /reminders` runs it. Raises what `_create` raises (ValueError, NotifyNotReady)."""
+        async with self._io:
+            return self._create(brain, text, **kw)
+
     # ── tạo (sync; caller async giữ self._io) ──
     # (hàm module-level `muc_quyen_cua` ở cuối file - dùng chung cho _view và _run_task)
     def _create(self, brain: str, text: str, *, delay_min=None, at=None, due_at=None,
@@ -1389,7 +1395,7 @@ class RemindersFeature:
         """mode 'task': tới giờ chạy engine làm việc user đã hẹn. Trả (kết_quả, lỗi).
 
         Mức quyền quyết định nó được chạm tới đâu, khớp với ba mức của loop:
-          suggest - chỉ đọc (đọc file, đọc kết nối trong trang Kết nối của Javis), không ghi gì. Connector gắn
+          suggest - chỉ đọc (đọc file, đọc kết nối trong trang Ứng dụng của Javis), không ghi gì. Connector gắn
                     vào tài khoản Claude (mcp__claude_ai_*) chỉ dùng được ở Toàn quyền (issue 2061, 2026-12-02)
           auto    - thêm quyền ghi file trong vault, hub vẫn chặn nhóm tool nguy hiểm
           full    - toàn quyền: mọi tool, mọi MCP đã đấu, gồm cả nhóm hành động ra ngoài
