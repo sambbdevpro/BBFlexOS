@@ -1175,6 +1175,7 @@
           <span class="fm-grp">
           <button class="s-btn-ghost" id="fmHome" title="${window.t("cs.fm_home_title")}">${ic("house")} Brain</button>
           <button class="s-btn-ghost" id="fmZipCur" title="${window.t("cs.fm_zip_title")}">⤓ ${window.t("cs.fm_zip_btn")}</button>
+          <button type="button" class="s-btn-ghost" id="fmSysToggle" aria-pressed="false" title="${window.t("vault.show_sys")}" aria-label="${window.t("vault.show_sys")}">${ic("eye-off")}<i> ${window.t("vault.show_sys")}</i></button>
           <button class="s-btn-ghost" id="fmRefresh">↻<i> ${window.t("store.refresh")}</i></button>
           </span>${more}
         </div>
@@ -1188,7 +1189,7 @@
     const listEl = el.querySelector("#fmList"), crumbEl = el.querySelector("#fmCrumb");
     // 2026-12-14, phone: a row's buttons, and each toolbar group, are hidden (console.css) and open as one menu from
     // the "more" button right after them, so a file's name has the row and the toolbar is one line.
-    const FM_ICON = { fmNewDir: "folder-plus", fmNewFile: "file-text", fmHome: "house", fmZipCur: "download", fmRefresh: "refresh-cw",
+    const FM_ICON = { fmNewDir: "folder-plus", fmNewFile: "file-text", fmHome: "house", fmZipCur: "download", fmSysToggle: "eye", fmRefresh: "refresh-cw",
       edit: "square-pen", view: "eye", open: "external-link", ren: "pencil", dl: "download", zip: "download", del: "trash-2", loc: "folder-open" };
     el.firstChild.onclick = (e) => {
       const b = e.target.closest(".fm-more");
@@ -1245,7 +1246,10 @@
       cur = d.path || ""; upTarget = d.parent; homeRel = d.home || homeRel;
       const upBtn = el.querySelector("#fmUp"); if (upBtn) upBtn.style.display = (upTarget === null || upTarget === undefined) ? "none" : "";
       crumb(d.root);
-      const items = d.items || [];
+      const pins = window.JavisVaultPins;
+      const isBrainRoot = cur === homeRel;
+      const rawItems = d.items || [];
+      const items = (pins && pins.filterVisible) ? pins.filterVisible(rawItems, isBrainRoot, _vtShowSys()) : rawItems;
       if (!items.length) listEl.innerHTML = `<div class="empty" style="padding:20px;text-align:center;color:var(--text3)">${window.t("cs.fm_empty_dir")}</div>`;
       else { listEl.innerHTML = ""; items.forEach(it => listEl.appendChild(row(it))); }
       // Link trỏ vào chỗ không có gì: nói rõ đã tìm cái gì, đang đứng ở đâu, rồi tự đi tìm theo
@@ -1435,7 +1439,9 @@
       return div;
     }
     function row(it) {
-      const div = document.createElement("div"); div.className = "fm-row" + (it.type === "dir" ? " is-dir" : "");
+      const pins = window.JavisVaultPins;
+      const isSys = !!(pins && pins.isSystemEntry && pins.isSystemEntry(it, cur === homeRel));
+      const div = document.createElement("div"); div.className = "fm-row" + (it.type === "dir" ? " is-dir" : "") + (isSys ? " vt-sys" : "");
       const rel = cur ? cur + "/" + it.name : it.name;
       const editable = it.type === "file" && TEXT_EDIT_EXTS.includes(it.ext);
       const viewable = it.type === "file" && (IMG_EXTS.includes(it.ext) || it.ext === ".pdf" || VT_DOC_EXTS.includes(it.ext));
@@ -1512,6 +1518,15 @@
     el.querySelector("#fmSearchContent").onclick = () => setSearchMode("content");
     el.querySelector("#fmUp").onclick = () => { if (upTarget !== null && upTarget !== undefined) load(upTarget); };
     el.querySelector("#fmHome").onclick = () => load(undefined);   // undefined = về brain (điểm vào mặc định)
+    const fmSys = el.querySelector("#fmSysToggle");
+    if (fmSys) {
+      _vtSyncSysButtons();
+      fmSys.onclick = () => {
+        _vtSetShowSys(!_vtShowSys());
+        _vtIndex = null;
+        load(cur);
+      };
+    }
     el.querySelector("#fmRefresh").onclick = () => load(cur);
     el.querySelector("#fmZipCur").onclick = () => _dlFolder(cur, cur.split("/").pop() || "brain");
     el.querySelector("#fmNewDir").onclick = async () => {
@@ -4895,6 +4910,33 @@
   const NE_LICH_SU_MAX = 50;   // vệt là để quay lại chỗ vừa đọc, không phải nhật ký cả phiên
   const _vtRaw = (rel, dl) => `/files/raw?brain=${encodeURIComponent(fbrain())}&path=${encodeURIComponent(rel)}${dl ? "&dl=1" : ""}`;
   const _vtNoAccent = (s) => (s || "").toString().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+  const VT_SHOW_SYS_KEY = "javis_vault_show_sys";
+  function _vtShowSys() {
+    try { return localStorage.getItem(VT_SHOW_SYS_KEY) === "1"; } catch (e) { return false; }
+  }
+  function _vtSyncSysButtons() {
+    const on = _vtShowSys();
+    const label = window.t("vault.show_sys");
+    const vtBtn = document.getElementById("vtSysToggle");
+    if (vtBtn) {
+      vtBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      vtBtn.classList.toggle("active", on);
+      vtBtn.title = label;
+      vtBtn.setAttribute("aria-label", label);
+      vtBtn.innerHTML = ic(on ? "eye" : "eye-off");
+    }
+    const fmBtn = document.getElementById("fmSysToggle");
+    if (fmBtn) {
+      fmBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      fmBtn.title = label;
+      fmBtn.setAttribute("aria-label", label);
+      fmBtn.innerHTML = `${ic(on ? "eye" : "eye-off")}<i> ${esc(label)}</i>`;
+    }
+  }
+  function _vtSetShowSys(on) {
+    try { localStorage.setItem(VT_SHOW_SYS_KEY, on ? "1" : "0"); } catch (e) {}
+    _vtSyncSysButtons();
+  }
 
   async function _vtList(path) {
     const key = (path == null) ? "\0home" : path;
@@ -5098,7 +5140,9 @@
     const pinned = !!brainPath && pins.has(pins.current(fbrain()).pinned, brainPath);
     const wrap = document.createElement("div"); wrap.className = "vt-branch";
     const node = document.createElement("div");
-    node.className = "vt-node"; node.dataset.rel = rel; node.dataset.name = it.name;
+    const isSys = !!(pins && ((brainPath && pins.isSystemBrainPath && pins.isSystemBrainPath(brainPath))
+      || (pins.isSystemEntry && pins.isSystemEntry(it, depth === 0 && !pinnedFrom))));
+    node.className = "vt-node" + (isSys ? " vt-sys" : ""); node.dataset.rel = rel; node.dataset.name = it.name;
     node.style.paddingLeft = (6 + depth * 13) + "px";
     node.innerHTML = `<span class="vt-chev ${isDir ? "" : "leaf"}">▸</span>`
       + `<span class="vt-ico">${isDir ? ic("folder") : _fileIcon(it.ext)}</span>`
@@ -5120,7 +5164,8 @@
         chev.classList.toggle("open", willOpen);
         if (willOpen && !loaded) {
           loaded = true;
-          const kids = await _vtList(rel);
+          const rawKids = await _vtList(rel);
+          const kids = (pins && pins.filterVisible) ? pins.filterVisible(rawKids, false, _vtShowSys()) : rawKids;
           if (!kids.length) childBox.innerHTML = `<div class="vt-info" style="padding-left:${18 + depth * 13}px">${esc(window.t("cs.vt_empty_dir"))}</div>`;
           else kids.forEach(k => childBox.appendChild(_vtRowEl(k, rel, depth + 1)));
         }
@@ -5145,7 +5190,9 @@
       for (const it of items) {
         const rel = dir ? dir + "/" + it.name : it.name;
         if (it.type === "dir") {
-          if (!it.name.startsWith(".") && !SKIP.has(it.name)) {
+          const pins = window.JavisVaultPins;
+          const hiddenSys = !_vtShowSys() && pins && pins.isSystemEntry && pins.isSystemEntry(it, dir === (_vtHome || ""));
+          if (!hiddenSys && !SKIP.has(it.name) && (_vtShowSys() || !it.name.startsWith("."))) {
             out.push({ name: it.name, type: "dir", ext: "", path: rel, dir: dir });
             queue.push(rel);
           }
@@ -5353,7 +5400,16 @@
     chipContent.onclick = () => setMode("content");
     const nf = document.getElementById("vtNewFile"), nd = document.getElementById("vtNewDir"), rf = document.getElementById("vtRefresh");
     const dn = document.getElementById("vtDaily");
+    const sysBtn = document.getElementById("vtSysToggle");
     if (dn) dn.onclick = () => _vtOpenTodayNote();
+    if (sysBtn) {
+      _vtSyncSysButtons();
+      sysBtn.onclick = () => {
+        _vtSetShowSys(!_vtShowSys());
+        _vtIndex = null;
+        _vtRebuildReExpand(null, true);
+      };
+    }
     if (rf) rf.onclick = () => { _vtCache.clear(); _vtIndex = null; renderVaultTree(); };
     if (nf) nf.onclick = () => _vtCreateMenu(nf, _vtHome || "", true);
     if (nd) nd.onclick = async () => {
@@ -5387,14 +5443,23 @@
     const results = document.getElementById("vaultResults"); if (results) results.hidden = true;
     tree.innerHTML = `<div class="vt-info pg-loading">${esc(window.t("common.loading"))}</div>`;
     const pins = window.JavisVaultPins, fresh = !(opts && opts.keepState);
-    const [items, prefs] = await Promise.all([_vtList(null), pins.load(fbrain(), fresh)]);
+    _vtSyncSysButtons();
+    const [rawItems, prefs] = await Promise.all([_vtList(null), pins.load(fbrain(), fresh)]);
+    const showSys = _vtShowSys();
+    const items = (pins && pins.filterVisible) ? pins.filterVisible(rawItems, true, showSys) : rawItems;
     tree.innerHTML = "";
-    if (!items.length) { tree.innerHTML = `<div class="vt-info">${esc(window.t("cs.vt_vault_empty"))}</div>`; return; }
     const home = _vtHome || "";
     const parts = pins.splitRoot(items, prefs, home);
-    if (parts.pinned.length) {
+    const visiblePinned = showSys
+      ? parts.pinned
+      : parts.pinned.filter(p => !(pins.isSystemBrainPath && pins.isSystemBrainPath(p.path)));
+    if (!visiblePinned.length && !parts.rest.length) {
+      tree.innerHTML = `<div class="vt-info">${esc(window.t("cs.vt_vault_empty"))}</div>`;
+      return;
+    }
+    if (visiblePinned.length) {
       const zone = document.createElement("div"); zone.className = "vt-pins";
-      parts.pinned.forEach(p => zone.appendChild(_vtRowEl(p.item, p.parent, 0, pins.toBrain(p.parent, home) || "")));
+      visiblePinned.forEach(p => zone.appendChild(_vtRowEl(p.item, p.parent, 0, pins.toBrain(p.parent, home) || "")));
       tree.appendChild(zone);
     }
     parts.rest.forEach(it => tree.appendChild(_vtRowEl(it, home, 0)));

@@ -13,6 +13,33 @@
   "use strict";
 
   var EMPTY = { pinned: [], open: [] };
+  var SYSTEM_ROOT_DIRS = { javis: true };
+
+  // Thư mục hệ thống ẩn mặc định trên cây Vault & File Manager (Cách 2, chỉ đổi bề nổi):
+  // - Mọi dot-folder (.javis, .claude, .git, .obsidian...) ở mọi cấp
+  // - Thư mục vận hành `Javis` ở đúng gốc brain (giữ nguyên trên đĩa, không đụng thư mục con user tự đặt)
+  function isSystemEntry(item, isBrainRoot) {
+    if (!item || item.type !== "dir" || !item.name) return false;
+    var name = String(item.name);
+    if (name.charAt(0) === ".") return true;
+    return !!(isBrainRoot && SYSTEM_ROOT_DIRS[name.toLowerCase()]);
+  }
+
+  function isSystemBrainPath(brainPath) {
+    var segs = String(brainPath == null ? "" : brainPath).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    if (!segs.length) return false;
+    if (SYSTEM_ROOT_DIRS[segs[0].toLowerCase()]) return true;
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].charAt(0) === ".") return true;
+    }
+    return false;
+  }
+
+  function filterVisible(items, isBrainRoot, showSystem) {
+    var list = Array.isArray(items) ? items : [];
+    if (showSystem) return list.slice();
+    return list.filter(function (it) { return !isSystemEntry(it, isBrainRoot); });
+  }
 
   function cleanList(list) {
     var out = [], seen = {};
@@ -96,7 +123,8 @@
   }
 
   var pure = { clean: clean, toBrain: toBrain, toTree: toTree, has: has, toggled: toggled, splitRoot: splitRoot,
-    chain: chain, openPlan: openPlan };
+    chain: chain, openPlan: openPlan, isSystemEntry: isSystemEntry, isSystemBrainPath: isSystemBrainPath,
+    filterVisible: filterVisible };
   if (typeof module !== "undefined" && module.exports) module.exports = pure;
   if (typeof window === "undefined") return;
 
@@ -141,6 +169,7 @@
 
   window.JavisVaultPins = {
     clean: clean, toBrain: toBrain, toTree: toTree, has: has, toggled: toggled, splitRoot: splitRoot, chain: chain,
-    openPlan: openPlan, load: load, current: current, save: save,
+    openPlan: openPlan, isSystemEntry: isSystemEntry, isSystemBrainPath: isSystemBrainPath,
+    filterVisible: filterVisible, load: load, current: current, save: save,
   };
 })();

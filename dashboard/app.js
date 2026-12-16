@@ -4136,12 +4136,13 @@ function renderConceptLabels(categories, total) {
     // Nhớ luôn catKey trên node để đổi tông còn tô lại được (xem repaintConceptLabels).
     const catKey = c.name.replace(/^\d+\s*[-_.]\s*/, "").trim().toLowerCase();
     const catCol = (window.__javisCatMap || {})[catKey];
+    const displayName = catKey === "javis" ? "BBFlex" : c.name;
     div.dataset.cat = catKey;
-    div.innerHTML = `<div class="cl-name">${escapeHtml(c.name.toUpperCase())}</div>` +
+    div.innerHTML = `<div class="cl-name">${escapeHtml(displayName.toUpperCase())}</div>` +
       `<div class="cl-meta">${c.count} note · <span class="cl-fire"${catCol ? ` style="color:${catCol}"` : ""}>${share}% Vault</span></div>`;
     // Bấm nhãn danh mục → rọi sáng đúng cụm đó trong đồ thị.
     div.style.cursor = "pointer";
-    div.title = window.t("app.spotlight_cluster", { ten: c.name });
+    div.title = window.t("app.spotlight_cluster", { ten: displayName });
     div.onclick = () => {
       const g = window.__javisGraph;
       if (!g || typeof g.spotlightCategory !== "function") return;
