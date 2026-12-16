@@ -4,30 +4,37 @@
 
 Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc48012563e4a9283e0b7570` (upstream Javis `7a5c43fc66d6744c922bcb1340376888a0449b9e`, VERSION 0.732.2). Đây là nhánh đang chuyển đổi, chưa phải bản rebrand hoàn chỉnh.
 
-## Danh mục hợp đồng cần chuyển đổi
+## Chiến lược rebrand (đã chốt)
 
-| Phạm vi | Tên hiện tại | Trạng thái | Điều kiện hoàn thành |
+- **Chỉ đổi bề nổi (Surface Rebrand):** Đổi toàn bộ thương hiệu, nhãn hiển thị, văn bản giao diện (`dashboard/i18n/*.json`, `dashboard/index.html`, thông báo trả về người dùng, nhãn đồ thị) sang **BBFlex / BBFlex OS**.
+- **Giữ nguyên định danh bên trong hệ thống:** Giữ nguyên tên hàm/module/class, biến môi trường `JAVIS_*`, `localStorage` keys (`javis.*`), giao thức/MCP (`mcp_servers.javis`), ID gói nhà phát hành (`javis.*`), và tên thư mục vật lý trên đĩa (`Javis/`, `.javis/`) để không làm vỡ dữ liệu người dùng và giữ khả năng đồng bộ bản vá từ upstream.
+- **Cây VAULT & File Manager (Cách 2):** Giữ nguyên `.javis/` và `Javis/` trên đĩa; mặc định **ẩn thư mục hệ thống** (thư mục ẩn bắt đầu bằng `.` và `Javis/` ở gốc brain) khỏi cây VAULT và trang Tệp tin, kèm công tắc **"Hiện thư mục hệ thống"** cho quản trị viên khi cần mở.
+
+## Danh mục phạm vi rebrand
+
+| Phạm vi | Tên hiện tại | Quyết định | Trạng thái / Ghi chú |
 | --- | --- | --- | --- |
-| Giao diện | Javis, Javis OS | Một phần đã đổi; onboarding mặc định `Javis` → `BBFlex` trong `dashboard/setup.js` và `dashboard/index.html` | Kiểm tra tất cả ngôn ngữ, onboarding, thông báo, tài nguyên và kiểm thử UI |
-| Biến môi trường | `JAVIS_STATE_DIR`, `JAVIS_PORT`, các `JAVIS_*` khác | Chưa đổi | Di chuyển launcher, installer, container và mọi caller; kiểm thử môi trường mới và dữ liệu cũ |
-| Định dạng kho | `javis-pack-index` | Chưa đổi, thuộc Javis Store | Xác định hợp đồng tương thích và nguồn phân phối trước khi đổi |
-| Gói bên thứ ba | `javis.anthropic-skills`, `javis.shopee-chat` | Chưa đổi, định danh của nhà phát hành | Không giả mạo tác giả; cần kho và bản gói BBFlex thực sự trước khi đổi |
-| Tên hàm, module, CLI, giao thức và tài liệu | Các định danh chứa `javis` | Chưa kiểm kê đầy đủ | Lập danh sách theo từng hợp đồng; tìm tất cả caller, chuyển dữ liệu và kiểm thử tích hợp |
-| Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `rebrand/full-bbflex` | Đã tách khỏi `main` cho bản thử | Kiểm thử nhánh phát hành và khởi động lại trước khi phát hành |
-| Ghi nhận upstream | Javis OS và tác giả | Giữ | Không xóa thông tin nguồn và giấy phép |
+| Giao diện & thông báo người dùng | `Javis`, `Javis OS` | **Đổi sang BBFlex / BBFlex OS** | Đang thực hiện theo đợt; onboarding mặc định `Javis` → `BBFlex` trong `dashboard/setup.js`, `dashboard/index.html`, nhãn linh vật `page.pet.title` đã đổi |
+| Cây VAULT & File Manager | `.javis/`, `Javis/`, dot-folders | **Giữ nguyên trên đĩa; ẩn mặc định trên UI (Cách 2)** | Kèm nút bật/tắt *"Hiện thư mục hệ thống"* (`localStorage` `javis_vault_show_sys`); không đổi tên vật lý |
+| Nhãn cụm đồ thị (HUD) | `JAVIS` (nếu có note trong `Javis/`) | **Hiển thị bề nổi là `BBFlex`** | Giữ nguyên đường dẫn node và `graph_builder.py` bên trong |
+| Biến môi trường | `JAVIS_STATE_DIR`, `JAVIS_PORT`, các `JAVIS_*` khác | **Giữ nguyên (nội bộ)** | Không đổi để giữ tương thích runtime, launcher, container và upstream |
+| Định dạng kho & gói bên thứ ba | `javis-pack-index`, `javis.anthropic-skills`, `javis.shopee-chat` | **Giữ nguyên (hợp đồng ngoài)** | Giữ tương thích với Javis Store và không giả mạo ID nhà phát hành |
+| Tên hàm, module, CLI, giao thức, đường dẫn lõi | Các định danh nội bộ chứa `javis` | **Giữ nguyên (nội bộ)** | Giảm rủi ro hỏng dữ liệu và giảm conflict khi đồng bộ upstream |
+| Nguồn phát hành | `https://github.com/sambbdevpro/BBFlexOS.git`, `rebrand/full-bbflex` | **Tách nhánh riêng cho BBFlex** | Đã tách khỏi `main` cho bản thử `17780` |
+| Ghi nhận upstream | Javis OS và tác giả | **Giữ nguyên** | Không xóa thông tin nguồn và giấy phép |
 
 ## Scan, đối chiếu và rollback
 
-Chạy `python tools/scan_rebrand.py` để liệt kê file đã được Git track có tên hoặc dòng chứa `javis` (không in nội dung); thêm `--json` để xử lý máy. `--base <revision>` giới hạn vào file thay đổi so với revision đó. Kết quả phân loại theo đường dẫn chỉ là gợi ý, không tự chứng minh tên nào an toàn để đổi. File nhị phân, không phải UTF-8, file bị xóa và dữ liệu chưa được Git track không được scan; ảnh và định danh không chứa chuỗi `javis` cần rà soát riêng.
+Chạy `python tools/scan_rebrand.py` để liệt kê file đã được Git track có tên hoặc dòng chứa `javis` (không in nội dung); thêm `--json` để xử lý máy. `--base <revision>` giới hạn vào file thay đổi so với revision đó. Với chiến lược chỉ đổi bề nổi, ưu tiên theo dõi nhóm `interface` (`dashboard/`) và các thông báo hướng người dùng; các nhóm `core-contract`, `plugin-contract` chỉ kiểm tra chuỗi hiển thị ra ngoài.
 
 | Cũ | Mới | Phạm vi và quan hệ | Trạng thái |
 | --- | --- | --- | --- |
 | `Javis` (assistant mặc định) | `BBFlex` | `dashboard/index.html`, `dashboard/setup.js` | Đã đổi trên nhánh này |
 | `Javis` (nhãn linh vật) | `BBFlex` | `page.pet.title` trong bản dịch Anh/Việt | Đã đổi |
-| `JAVIS_STATE_DIR` | Chưa chọn | `server/config.py`, launcher và môi trường runtime | Chưa đổi; cần kế hoạch di chuyển state |
-| `JAVIS_PORT` | Chưa chọn | server, updater, launcher và tích hợp | Chưa đổi; cần chuyển tất cả caller và test |
-| `javis-pack-index` | Không đổi khi dùng Javis Store | Hợp đồng do Store phát hành | Giữ nguyên để tương thích |
-| `javis.anthropic-skills`, `javis.shopee-chat` | Không tự đổi ID nhà phát hành | Manifest, registry và dữ liệu đã cài | Giữ nguyên cho đến khi có gói BBFlex thật và di chuyển dữ liệu |
+| `.javis/`, `Javis/` trên cây VAULT & Files | Ẩn mặc định + nút *"Hiện thư mục hệ thống"* | `dashboard/vault-pins.js`, `dashboard/index.html`, `dashboard/console.js`, `dashboard/style.css`, `dashboard/i18n/*.json` | Đã triển khai trên nhánh này (Cách 2, không đổi thư mục đĩa) |
+| Cụm `JAVIS` trên nhãn đồ thị HUD | `BBFlex` (chỉ nhãn hiển thị) | `dashboard/app.js` (`renderConceptLabels`) | Đã triển khai trên nhánh này |
+| `JAVIS_STATE_DIR`, `JAVIS_PORT`, hàm/module nội bộ | Giữ nguyên | `server/`, `cli/`, launcher, `localStorage` | Chốt giữ nguyên theo chiến lược bề nổi |
+| `javis-pack-index`, `javis.*` | Giữ nguyên | Store, manifest, registry | Chốt giữ nguyên để tương thích |
 | `Javis OS` trong ghi nhận | Giữ nguyên | Tác giả, bản quyền và nguồn upstream | Giữ nguyên |
 
 Mỗi đợt đổi được commit riêng. Rollback code bằng `git revert <commit-của-đợt>` trên nhánh thử; không dùng reset hay ghi đè dữ liệu. Trước đợt có migration, dừng riêng bản thử, sao lưu dữ liệu thử và xác minh khôi phục trên bản sao. Không triển khai migration lên `17777` trước khi chứng minh phục hồi.
