@@ -14,7 +14,7 @@ Nhánh `rebrand/full-bbflex` bắt đầu từ merge BBFlex `3613f002ccc06e31dc4
 
 | Phạm vi | Tên hiện tại | Quyết định | Trạng thái / Ghi chú |
 | --- | --- | --- | --- |
-| Giao diện & thông báo người dùng | `Javis`, `Javis OS` | **Đổi sang BBFlex / BBFlex OS** | Đang thực hiện theo đợt; onboarding mặc định `Javis` → `BBFlex` trong `dashboard/setup.js`, `dashboard/index.html`, nhãn linh vật `page.pet.title` đã đổi |
+| Giao diện & thông báo người dùng | `Javis`, `Javis OS` | **Đổi sang BBFlex / BBFlex OS** | Đang thực hiện theo đợt; onboarding (`setup.js`), nhãn linh vật (`page.pet.title`) và Đợt 1 vỏ chính/chat/thoại/thông báo/cài đặt/đăng nhập (`vi.json`, `en.json`, `index.html`) đã đổi; các khóa `Javis Core` và trang tính năng (`cs.*`, `models.*`, `nv.*`, `ht.*`, `ib.*`, `lv.*`, `ol.*`, `gh.*`, `star.*`, …) chờ các đợt tiếp theo |
 | Cây VAULT & File Manager | `.javis/`, `Javis/`, dot-folders | **Giữ nguyên trên đĩa; ẩn mặc định trên UI (Cách 2)** | Kèm nút bật/tắt *"Hiện thư mục hệ thống"* (`localStorage` `javis_vault_show_sys`); không đổi tên vật lý |
 | Nhãn cụm đồ thị (HUD) | `JAVIS` (nếu có note trong `Javis/`) | **Hiển thị bề nổi là `BBFlex`** | Giữ nguyên đường dẫn node và `graph_builder.py` bên trong |
 | Biến môi trường | `JAVIS_STATE_DIR`, `JAVIS_PORT`, các `JAVIS_*` khác | **Giữ nguyên (nội bộ)** | Không đổi để giữ tương thích runtime, launcher, container và upstream |
@@ -33,6 +33,7 @@ Chạy `python tools/scan_rebrand.py` để liệt kê file đã được Git tr
 | `Javis` (nhãn linh vật) | `BBFlex` | `page.pet.title` trong bản dịch Anh/Việt | Đã đổi |
 | `.javis/`, `Javis/` trên cây VAULT & Files | Ẩn mặc định + nút *"Hiện thư mục hệ thống"* | `dashboard/vault-pins.js`, `dashboard/index.html`, `dashboard/console.js`, `dashboard/style.css`, `dashboard/i18n/*.json` | Đã triển khai trên nhánh này (Cách 2, không đổi thư mục đĩa) |
 | Cụm `JAVIS` trên nhãn đồ thị HUD | `BBFlex` (chỉ nhãn hiển thị) | `dashboard/app.js` (`renderConceptLabels`) | Đã triển khai trên nhánh này |
+| Đợt 1 bề nổi (vỏ chính, chat, thoại, thông báo, cài đặt, đăng nhập) | `BBFlex` / `BBFlex OS` | 97 khóa `dashboard/i18n/{vi,en}.json` + fallback `dashboard/index.html` (giữ nguyên biến `JAVIS_*`, `JAVIS ACTIVATION CODE`, `javisos.com`, `Javis Store`, `Javis Core` và các trang `cs.*`, `models.*`, `nv.*`, `ht.*`, `ib.*`, `lv.*`, `ol.*`, `gh.*`, `star.*`) | Đã triển khai trên nhánh này |
 | `JAVIS_STATE_DIR`, `JAVIS_PORT`, hàm/module nội bộ | Giữ nguyên | `server/`, `cli/`, launcher, `localStorage` | Chốt giữ nguyên theo chiến lược bề nổi |
 | `javis-pack-index`, `javis.*` | Giữ nguyên | Store, manifest, registry | Chốt giữ nguyên để tương thích |
 | `Javis OS` trong ghi nhận | Giữ nguyên | Tác giả, bản quyền và nguồn upstream | Giữ nguyên |
